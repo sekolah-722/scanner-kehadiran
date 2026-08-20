@@ -30,7 +30,7 @@ body {
 h1 {
   color: #1976d2;
   font-size: 32px;
-  margin-bottom: 5px;
+  margin: 0 0 5px;
 }
 
 .school {
@@ -41,7 +41,7 @@ h1 {
 
 .card {
   background: white;
-  padding: 20px;
+  padding: 25px;
   border-radius: 18px;
   box-shadow: 0 4px 15px rgba(0,0,0,0.10);
 }
@@ -50,12 +50,11 @@ button {
   background: #1976d2;
   color: white;
   border: none;
-  padding: 15px 30px;
+  padding: 16px 32px;
   border-radius: 10px;
   font-size: 18px;
   font-weight: bold;
   cursor: pointer;
-  margin: 10px;
 }
 
 button:active {
@@ -69,11 +68,11 @@ button:active {
 
 #status {
   margin-top: 20px;
-  padding: 18px;
-  background: white;
+  padding: 20px;
+  background: #fff;
   border-radius: 15px;
   font-size: 18px;
-  min-height: 60px;
+  min-height: 70px;
 }
 
 .success {
@@ -90,6 +89,10 @@ button:active {
   color: #1976d2;
   font-weight: bold;
 }
+
+#sendFrame {
+  display: none;
+}
 </style>
 </head>
 
@@ -105,7 +108,7 @@ button:active {
 
   <div class="card">
 
-    <button onclick="mulaScan()">
+    <button id="scanButton" onclick="mulaScan()">
       📷 MULA SCAN
     </button>
 
@@ -119,6 +122,18 @@ button:active {
 
 </div>
 
+<!-- Saluran penghantaran tanpa fetch/CORS -->
+<iframe name="sendFrame" id="sendFrame"></iframe>
+
+<form
+  id="sendForm"
+  method="GET"
+  target="sendFrame"
+  style="display:none;"
+>
+  <input type="hidden" name="qrID" id="qrID">
+</form>
+
 <script>
 
 const API_URL =
@@ -126,15 +141,19 @@ const API_URL =
 
 let scanner = null;
 let sedangScan = false;
+let sudahScan = false;
+
 
 function mulaScan() {
 
   if (sedangScan) return;
 
   sedangScan = true;
+  sudahScan = false;
 
   document.getElementById("status").innerHTML =
-    "📷 Kamera sedang dibuka...";
+    "<div class='info'>📷 Kamera sedang dibuka...<br><br>" +
+    "Halakan QR murid ke dalam kotak.</div>";
 
   scanner = new Html5Qrcode("reader");
 
@@ -151,22 +170,19 @@ function mulaScan() {
 
     function(decodedText) {
 
-      if (!sedangScan) return;
+      if (sudahScan) return;
 
+      sudahScan = true;
       sedangScan = false;
 
-      hantarKehadiran(decodedText);
+      hentikanKamera();
 
-      scanner.stop().then(function() {
-        document.getElementById("reader").innerHTML = "";
-      }).catch(function() {
-        document.getElementById("reader").innerHTML = "";
-      });
+      hantarQR(decodedText);
 
     },
 
     function(errorMessage) {
-      // Abaikan error kecil ketika kamera sedang mencari QR
+      // Abaikan kesilapan kecil semasa kamera mencari QR
     }
 
   ).catch(function(error) {
@@ -174,50 +190,65 @@ function mulaScan() {
     sedangScan = false;
 
     document.getElementById("status").innerHTML =
-      "<div class='error'>❌ Kamera tidak dapat dibuka.<br><br>" +
-      "Sila benarkan akses kamera pada browser.</div>";
+      "<div class='error'>" +
+      "❌ Kamera tidak dapat dibuka.<br><br>" +
+      "Sila benarkan akses kamera." +
+      "</div>";
 
   });
-
 }
 
 
-function hantarKehadiran(qrID) {
+function hentikanKamera() {
+
+  if (!scanner) return;
+
+  scanner.stop()
+    .then(function() {
+      document.getElementById("reader").innerHTML = "";
+    })
+    .catch(function() {
+      document.getElementById("reader").innerHTML = "";
+    });
+}
+
+
+function hantarQR(qr) {
 
   document.getElementById("status").innerHTML =
-    "<div class='info'>⏳ QR dikesan...<br>" +
-    "ID: " + qrID + "<br><br>" +
-    "Sedang merekod kehadiran...</div>";
+    "<div class='info'>" +
+    "🔍 QR BERJAYA DIBACA<br><br>" +
+    "ID: " + qr +
+    "<br><br>" +
+    "⏳ Sedang merekod kehadiran..." +
+    "</div>";
 
-  const url =
-    API_URL + "?qrID=" + encodeURIComponent(qrID);
+  /*
+    Hantar menggunakan GET melalui form + iframe.
+    Kaedah ini tidak menggunakan fetch(),
+    jadi tidak terkena masalah CORS.
+  */
 
-  fetch(url)
+  document.getElementById("qrID").value = qr;
 
-    .then(function(response) {
-      return response.text();
-    })
+  document.getElementById("sendForm").action = API_URL;
 
-    .then(function(data) {
+  document.getElementById("sendForm").submit();
 
-      document.getElementById("status").innerHTML =
-        "<div class='success'>" +
-        "✅ QR BERJAYA DIHANTAR<br><br>" +
-        "ID: " + qrID +
-        "</div>";
+  setTimeout(function() {
 
-    })
+    document.getElementById("status").innerHTML =
+      "<div class='success'>" +
+      "✅ KEHADIRAN DIHANTAR<br><br>" +
+      "QR ID: " + qr +
+      "<br><br>" +
+      "Sila semak Google Sheet." +
+      "</div>";
 
-    .catch(function(error) {
+    document.getElementById("scanButton").innerHTML =
+      "📷 SCAN MURID SETERUSNYA";
 
-      document.getElementById("status").innerHTML =
-        "<div class='error'>" +
-        "❌ Gagal menghantar data.<br><br>" +
-        "Sila cuba semula." +
-        "</div>";
-
-    });
-
+  }, 1500);
 }
 
 </script>
