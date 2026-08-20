@@ -1,226 +1,226 @@
 <!DOCTYPE html>
 <html lang="ms">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>Scanner Kehadiran SK Seri Serdang</title>
+<title>Scanner Kehadiran SK Seri Serdang</title>
 
-  <script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
 
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f2f7fc;
-      text-align: center;
-      margin: 0;
-      padding: 25px 15px;
-    }
+<style>
+* {
+  box-sizing: border-box;
+}
 
-    h1 {
-      color: #1976d2;
-      margin-bottom: 5px;
-    }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f6fc;
+  text-align: center;
+  color: #222;
+}
 
-    h2 {
-      font-size: 18px;
-      margin-top: 0;
-      color: #333;
-    }
+.container {
+  max-width: 600px;
+  margin: auto;
+  padding: 35px 20px;
+}
 
-    #reader {
-      width: 100%;
-      max-width: 500px;
-      margin: 25px auto;
-      background: white;
-      padding: 10px;
-      border-radius: 15px;
-      box-shadow: 0 3px 12px rgba(0,0,0,0.12);
-    }
+h1 {
+  color: #1976d2;
+  font-size: 32px;
+  margin-bottom: 5px;
+}
 
-    #status {
-      max-width: 500px;
-      margin: 20px auto;
-      padding: 20px;
-      background: white;
-      border-radius: 15px;
-      font-size: 20px;
-      font-weight: bold;
-    }
+.school {
+  font-size: 20px;
+  font-weight: bold;
+  margin-bottom: 25px;
+}
 
-    .ready {
-      color: #1976d2;
-    }
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 18px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.10);
+}
 
-    .success {
-      color: #188038;
-    }
+button {
+  background: #1976d2;
+  color: white;
+  border: none;
+  padding: 15px 30px;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 10px;
+}
 
-    .error {
-      color: #d93025;
-    }
+button:active {
+  transform: scale(0.97);
+}
 
-    button {
-      background: #1976d2;
-      color: white;
-      border: none;
-      padding: 14px 25px;
-      border-radius: 10px;
-      font-size: 18px;
-      cursor: pointer;
-      margin: 10px;
-    }
-  </style>
+#reader {
+  width: 100%;
+  margin-top: 20px;
+}
+
+#status {
+  margin-top: 20px;
+  padding: 18px;
+  background: white;
+  border-radius: 15px;
+  font-size: 18px;
+  min-height: 60px;
+}
+
+.success {
+  color: #16803c;
+  font-weight: bold;
+}
+
+.error {
+  color: #d32f2f;
+  font-weight: bold;
+}
+
+.info {
+  color: #1976d2;
+  font-weight: bold;
+}
+</style>
 </head>
 
 <body>
 
-  <h1>📱 SCANNER KEHADIRAN</h1>
-  <h2>SK SERI SERDANG</h2>
+<div class="container">
 
-  <div id="status" class="ready">
-    Tekan MULA SCAN untuk memulakan.
+  <h1>📱 SCANNER KEHADIRAN</h1>
+
+  <div class="school">
+    SK SERI SERDANG
   </div>
 
-  <button onclick="mulaScan()">📷 MULA SCAN</button>
+  <div class="card">
 
-  <div id="reader"></div>
+    <button onclick="mulaScan()">
+      📷 MULA SCAN
+    </button>
 
-  <script>
+    <div id="reader"></div>
 
-    /*
-      URL GOOGLE APPS SCRIPT
+    <div id="status" class="info">
+      Tekan MULA SCAN untuk memulakan.
+    </div>
 
-      NANTI KITA MASUKKAN URL WEB APP
-      APPS SCRIPT DI SINI.
-    */
+  </div>
 
-    const APPS_SCRIPT_URL = "MASUKKAN_URL_APPS_SCRIPT_DI_SINI";
+</div>
 
+<script>
 
-    let scanner;
-    let sedangScan = false;
+const API_URL =
+"https://script.google.com/macros/s/AKfycby84J9cq0ShbSoZFWgNaa--0ijsj_CdPxABiY_1TCdqUjxqwCD1iau-WifgorBMKnOH6g/exec";
 
+let scanner = null;
+let sedangScan = false;
 
-    function mulaScan() {
+function mulaScan() {
 
-      if (sedangScan) return;
+  if (sedangScan) return;
 
-      sedangScan = true;
+  sedangScan = true;
 
-      document.getElementById("status").className = "ready";
-      document.getElementById("status").innerText =
-        "📷 Sedia untuk scan QR murid...";
+  document.getElementById("status").innerHTML =
+    "📷 Kamera sedang dibuka...";
 
-      scanner = new Html5Qrcode("reader");
+  scanner = new Html5Qrcode("reader");
 
-      scanner.start(
-        { facingMode: "environment" },
+  scanner.start(
+    { facingMode: "environment" },
 
-        {
-          fps: 10,
-          qrbox: {
-            width: 250,
-            height: 250
-          }
-        },
+    {
+      fps: 10,
+      qrbox: {
+        width: 250,
+        height: 250
+      }
+    },
 
-        function(qrID) {
+    function(decodedText) {
 
-          if (!sedangScan) return;
+      if (!sedangScan) return;
 
-          sedangScan = false;
+      sedangScan = false;
 
-          prosesQR(qrID);
-        },
+      hantarKehadiran(decodedText);
 
-        function(errorMessage) {
-          // Abaikan mesej scan yang gagal
-        }
-
-      ).catch(function(error) {
-
-        sedangScan = false;
-
-        document.getElementById("status").className = "error";
-
-        document.getElementById("status").innerText =
-          "❌ Kamera tidak dapat dibuka. Sila benarkan akses kamera.";
-
+      scanner.stop().then(function() {
+        document.getElementById("reader").innerHTML = "";
+      }).catch(function() {
+        document.getElementById("reader").innerHTML = "";
       });
+
+    },
+
+    function(errorMessage) {
+      // Abaikan error kecil ketika kamera sedang mencari QR
     }
 
+  ).catch(function(error) {
 
-    function prosesQR(qrID) {
+    sedangScan = false;
 
-      document.getElementById("status").className = "ready";
+    document.getElementById("status").innerHTML =
+      "<div class='error'>❌ Kamera tidak dapat dibuka.<br><br>" +
+      "Sila benarkan akses kamera pada browser.</div>";
 
-      document.getElementById("status").innerText =
-        "⏳ QR dikesan. Merekod kehadiran...";
+  });
 
-
-      /*
-        Hantar QR ke Google Apps Script.
-      */
-
-      const url =
-        APPS_SCRIPT_URL +
-        "?qr=" +
-        encodeURIComponent(qrID);
+}
 
 
-      /*
-        Guna IMAGE BEACON.
-        Ini membolehkan scanner menghantar data
-        tanpa perlu Google Form dan tanpa fetch/CORS.
-      */
+function hantarKehadiran(qrID) {
 
-      const img = new Image();
+  document.getElementById("status").innerHTML =
+    "<div class='info'>⏳ QR dikesan...<br>" +
+    "ID: " + qrID + "<br><br>" +
+    "Sedang merekod kehadiran...</div>";
 
-      img.onload = function() {
+  const url =
+    API_URL + "?qrID=" + encodeURIComponent(qrID);
 
-        document.getElementById("status").className = "success";
+  fetch(url)
 
-        document.getElementById("status").innerText =
-          "✅ KEHADIRAN DIREKOD";
+    .then(function(response) {
+      return response.text();
+    })
 
-        setTimeout(function() {
+    .then(function(data) {
 
-          document.getElementById("status").className = "ready";
+      document.getElementById("status").innerHTML =
+        "<div class='success'>" +
+        "✅ QR BERJAYA DIHANTAR<br><br>" +
+        "ID: " + qrID +
+        "</div>";
 
-          document.getElementById("status").innerText =
-            "📷 Sedia untuk scan murid seterusnya.";
+    })
 
-          sedangScan = true;
+    .catch(function(error) {
 
-        }, 1500);
-      };
+      document.getElementById("status").innerHTML =
+        "<div class='error'>" +
+        "❌ Gagal menghantar data.<br><br>" +
+        "Sila cuba semula." +
+        "</div>";
 
+    });
 
-      img.onerror = function() {
+}
 
-        document.getElementById("status").className = "success";
-
-        document.getElementById("status").innerText =
-          "✅ QR telah dihantar.";
-
-        setTimeout(function() {
-
-          document.getElementById("status").className = "ready";
-
-          document.getElementById("status").innerText =
-            "📷 Sedia untuk scan murid seterusnya.";
-
-          sedangScan = true;
-
-        }, 1500);
-      };
-
-
-      img.src = url;
-    }
-
-  </script>
+</script>
 
 </body>
 </html>
