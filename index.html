@@ -15,50 +15,49 @@
 
 body {
   margin: 0;
+  padding: 25px 15px;
+  background: #eef5fc;
   font-family: Arial, sans-serif;
-  background: #f1f6fc;
   text-align: center;
-  color: #222;
 }
 
 .container {
   max-width: 600px;
   margin: auto;
-  padding: 35px 20px;
 }
 
 h1 {
   color: #1976d2;
   font-size: 32px;
-  margin: 0 0 5px;
+  margin-bottom: 5px;
 }
 
 .school {
-  font-size: 20px;
+  font-size: 21px;
   font-weight: bold;
   margin-bottom: 25px;
 }
 
 .card {
   background: white;
-  padding: 25px;
-  border-radius: 18px;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.10);
+  padding: 25px 20px;
+  border-radius: 20px;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.10);
 }
 
 button {
+  border: none;
+  border-radius: 12px;
+  padding: 16px 28px;
+  font-size: 19px;
+  font-weight: bold;
   background: #1976d2;
   color: white;
-  border: none;
-  padding: 16px 32px;
-  border-radius: 10px;
-  font-size: 18px;
-  font-weight: bold;
   cursor: pointer;
 }
 
-button:active {
-  transform: scale(0.97);
+button:disabled {
+  background: #aaa;
 }
 
 #reader {
@@ -68,30 +67,44 @@ button:active {
 
 #status {
   margin-top: 20px;
-  padding: 20px;
-  background: #fff;
+  padding: 18px;
   border-radius: 15px;
-  font-size: 18px;
-  min-height: 70px;
-}
-
-.success {
-  color: #16803c;
-  font-weight: bold;
-}
-
-.error {
-  color: #d32f2f;
+  font-size: 19px;
   font-weight: bold;
 }
 
 .info {
   color: #1976d2;
-  font-weight: bold;
+  background: #e8f1fb;
 }
 
-#sendFrame {
-  display: none;
+.success {
+  color: #188038;
+  background: #e8f5e9;
+}
+
+.error {
+  color: #d93025;
+  background: #ffebee;
+}
+
+.student {
+  margin-top: 15px;
+  padding: 20px;
+  background: #e8f5e9;
+  border-radius: 15px;
+}
+
+.nama {
+  font-size: 27px;
+  font-weight: bold;
+  color: #188038;
+}
+
+.detail {
+  margin-top: 8px;
+  font-size: 19px;
+  font-weight: bold;
 }
 </style>
 </head>
@@ -108,31 +121,21 @@ button:active {
 
   <div class="card">
 
-    <button id="scanButton" onclick="mulaScan()">
+    <button id="mula" onclick="mulaScan()">
       📷 MULA SCAN
     </button>
 
     <div id="reader"></div>
 
     <div id="status" class="info">
-      Tekan MULA SCAN untuk memulakan.
+      Tekan MULA SCAN untuk mula.
     </div>
+
+    <div id="result"></div>
 
   </div>
 
 </div>
-
-<!-- Saluran penghantaran tanpa fetch/CORS -->
-<iframe name="sendFrame" id="sendFrame"></iframe>
-
-<form
-  id="sendForm"
-  method="GET"
-  target="sendFrame"
-  style="display:none;"
->
-  <input type="hidden" name="qrID" id="qrID">
-</form>
 
 <script>
 
@@ -140,24 +143,31 @@ const API_URL =
 "https://script.google.com/macros/s/AKfycby84J9cq0ShbSoZFWgNaa--0ijsj_CdPxABiY_1TCdqUjxqwCD1iau-WifgorBMKnOH6g/exec";
 
 let scanner = null;
-let sedangScan = false;
-let sudahScan = false;
+let sedangProses = false;
 
+
+/* =====================================================
+   MULA SCAN
+   ===================================================== */
 
 function mulaScan() {
 
-  if (sedangScan) return;
+  if (scanner) {
+    return;
+  }
 
-  sedangScan = true;
-  sudahScan = false;
+  document.getElementById("mula").disabled = true;
+
+  document.getElementById("status").className = "info";
 
   document.getElementById("status").innerHTML =
-    "<div class='info'>📷 Kamera sedang dibuka...<br><br>" +
-    "Halakan QR murid ke dalam kotak.</div>";
+    "📷 Kamera sedang dibuka...";
 
   scanner = new Html5Qrcode("reader");
 
+
   scanner.start(
+
     { facingMode: "environment" },
 
     {
@@ -170,85 +180,297 @@ function mulaScan() {
 
     function(decodedText) {
 
-      if (sudahScan) return;
+      if (sedangProses) {
+        return;
+      }
 
-      sudahScan = true;
-      sedangScan = false;
+      sedangProses = true;
 
-      hentikanKamera();
+      hentikanScanner();
 
-      hantarQR(decodedText);
+      document.getElementById("status").className =
+        "info";
+
+      document.getElementById("status").innerHTML =
+        "⏳ QR dikesan...<br>Semak data murid...";
+
+
+      hantarKeAppsScript(decodedText);
 
     },
 
     function(errorMessage) {
-      // Abaikan kesilapan kecil semasa kamera mencari QR
+
+      // Abaikan error ketika QR belum dikesan
+
     }
 
   ).catch(function(error) {
 
-    sedangScan = false;
+    console.error(error);
+
+    scanner = null;
+
+    document.getElementById("mula").disabled = false;
+
+    document.getElementById("status").className =
+      "error";
 
     document.getElementById("status").innerHTML =
-      "<div class='error'>" +
-      "❌ Kamera tidak dapat dibuka.<br><br>" +
-      "Sila benarkan akses kamera." +
-      "</div>";
+      "❌ Kamera tidak dapat dibuka.";
 
   });
+
 }
 
 
-function hentikanKamera() {
+/* =====================================================
+   HENTIKAN KAMERA
+   ===================================================== */
 
-  if (!scanner) return;
+function hentikanScanner() {
+
+  if (!scanner) {
+    return;
+  }
 
   scanner.stop()
     .then(function() {
+
       document.getElementById("reader").innerHTML = "";
+
     })
     .catch(function() {
+
       document.getElementById("reader").innerHTML = "";
+
     });
+
 }
 
 
-function hantarQR(qr) {
+/* =====================================================
+   HANTAR QR KE APPS SCRIPT
+   ===================================================== */
+
+function hantarKeAppsScript(qr) {
+
+  const callbackName =
+    "callback_" + Date.now();
+
+  window[callbackName] = function(response) {
+
+    try {
+
+      paparKeputusan(response);
+
+    } finally {
+
+      delete window[callbackName];
+
+      const script =
+        document.getElementById(callbackName);
+
+      if (script) {
+        script.remove();
+      }
+
+    }
+
+  };
+
+
+  const script =
+    document.createElement("script");
+
+  script.id = callbackName;
+
+  const url =
+    API_URL +
+    "?qr=" +
+    encodeURIComponent(qr) +
+    "&callback=" +
+    callbackName;
+
+  script.src = url;
+
+  script.onerror = function() {
+
+    delete window[callbackName];
+
+    script.remove();
+
+    document.getElementById("status").className =
+      "error";
+
+    document.getElementById("status").innerHTML =
+      "❌ Tidak dapat berhubung dengan sistem.";
+
+    resetScanner();
+
+  };
+
+  document.body.appendChild(script);
+
+}
+
+
+/* =====================================================
+   PAPAR KEPUTUSAN
+   ===================================================== */
+
+function paparKeputusan(response) {
+
+  if (!response) {
+
+    document.getElementById("status").className =
+      "error";
+
+    document.getElementById("status").innerHTML =
+      "❌ Tiada respons daripada sistem.";
+
+    resetScanner();
+
+    return;
+  }
+
+
+  if (response.success && response.already) {
+
+    document.getElementById("status").className =
+      "error";
+
+    document.getElementById("status").innerHTML =
+      "⚠️ SUDAH DIREKOD HARI INI";
+
+    document.getElementById("result").innerHTML =
+
+      "<div class='student'>" +
+
+      "<div class='nama'>" +
+      escapeHtml(response.nama) +
+      "</div>" +
+
+      "<div class='detail'>" +
+      "Kelas: " +
+      escapeHtml(response.kelas) +
+      "</div>" +
+
+      "<div class='detail'>" +
+      escapeHtml(response.message) +
+      "</div>" +
+
+      "</div>";
+
+    resetScanner();
+
+    return;
+  }
+
+
+  if (!response.success) {
+
+    document.getElementById("status").className =
+      "error";
+
+    document.getElementById("status").innerHTML =
+      "❌ MURID TIDAK DIJUMPAI";
+
+    document.getElementById("result").innerHTML =
+
+      "<div class='student'>" +
+
+      "<div class='detail'>" +
+      escapeHtml(response.message) +
+      "</div>" +
+
+      "</div>";
+
+    resetScanner();
+
+    return;
+  }
+
+
+  // BERJAYA
+
+  document.getElementById("status").className =
+    "success";
 
   document.getElementById("status").innerHTML =
-    "<div class='info'>" +
-    "🔍 QR BERJAYA DIBACA<br><br>" +
-    "ID: " + qr +
-    "<br><br>" +
-    "⏳ Sedang merekod kehadiran..." +
+    "✅ KEHADIRAN BERJAYA DIREKOD";
+
+
+  document.getElementById("result").innerHTML =
+
+    "<div class='student'>" +
+
+    "<div class='nama'>" +
+    escapeHtml(response.nama) +
+    "</div>" +
+
+    "<div class='detail'>" +
+    "Kelas: " +
+    escapeHtml(response.kelas) +
+    "</div>" +
+
+    "<div class='detail'>" +
+    "Tahun: " +
+    escapeHtml(response.tahun) +
+    "</div>" +
+
+    "<div class='detail'>" +
+    "🕐 " +
+    escapeHtml(response.masa) +
+    "</div>" +
+
+    "<div class='detail'>" +
+    "✅ HADIR" +
+    "</div>" +
+
     "</div>";
 
-  /*
-    Hantar menggunakan GET melalui form + iframe.
-    Kaedah ini tidak menggunakan fetch(),
-    jadi tidak terkena masalah CORS.
-  */
 
-  document.getElementById("qrID").value = qr;
+  resetScanner();
 
-  document.getElementById("sendForm").action = API_URL;
+}
 
-  document.getElementById("sendForm").submit();
+
+/* =====================================================
+   RESET
+   ===================================================== */
+
+function resetScanner() {
 
   setTimeout(function() {
 
-    document.getElementById("status").innerHTML =
-      "<div class='success'>" +
-      "✅ KEHADIRAN DIHANTAR<br><br>" +
-      "QR ID: " + qr +
-      "<br><br>" +
-      "Sila semak Google Sheet." +
-      "</div>";
+    scanner = null;
+    sedangProses = false;
 
-    document.getElementById("scanButton").innerHTML =
+    document.getElementById("mula").disabled =
+      false;
+
+    document.getElementById("mula").innerHTML =
       "📷 SCAN MURID SETERUSNYA";
 
-  }, 1500);
+  }, 2000);
+
+}
+
+
+/* =====================================================
+   ESCAPE HTML
+   ===================================================== */
+
+function escapeHtml(text) {
+
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
 }
 
 </script>
